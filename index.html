@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UX Design Quiz — IBM SkillsBuild</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #0f3460;
+      color: #fff;
+      padding: 1.5rem 2rem;
+      text-align: center;
+    }
+    header h1 { font-size: 1.6rem; }
+    header p { font-size: 0.9rem; margin-top: 0.3rem; color: #a8c5e8; }
+
+    #quiz-wrapper {
+      max-width: 780px;
+      margin: 2rem auto;
+      padding: 0 1rem 4rem;
+    }
+
+    /* Progress bar */
+    #progress-bar-wrap {
+      background: #d1dce8;
+      border-radius: 99px;
+      height: 8px;
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+    #progress-bar {
+      height: 100%;
+      background: #0f3460;
+      border-radius: 99px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+    #progress-label {
+      font-size: 0.8rem;
+      color: #555;
+      text-align: right;
+      margin-top: 0.3rem;
+      margin-bottom: 1.2rem;
+    }
+
+    /* Section badge */
+    .section-badge {
+      display: inline-block;
+      background: #e8f0fb;
+      color: #0f3460;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.75rem;
+      border-radius: 99px;
+      margin-bottom: 0.8rem;
+    }
+
+    /* Question card */
+    .question-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.8rem 2rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      display: none;
+    }
+    .question-card.active { display: block; }
+
+    .q-counter {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 0.5rem;
+    }
+
+    .q-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.5;
+      margin-bottom: 1.4rem;
+    }
+
+    /* Options */
+    .options { display: flex; flex-direction: column; gap: 0.7rem; }
+
+    .option {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border: 2px solid #dde3ed;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .option:hover:not(.locked) { border-color: #0f3460; background: #f0f4f8; }
+
+    .option input[type="radio"] { margin-top: 2px; accent-color: #0f3460; flex-shrink: 0; }
+
+    .option.correct  { border-color: #22a06b; background: #eafaf3; }
+    .option.wrong    { border-color: #e5484d; background: #fff1f1; }
+    .option.locked   { cursor: default; }
+
+    /* Feedback */
+    .feedback {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: none;
+    }
+    .feedback.correct { background: #eafaf3; color: #1a6644; display: block; }
+    .feedback.wrong   { background: #fff1f1; color: #b91c1c; display: block; }
+
+    /* Buttons */
+    .card-footer {
+      margin-top: 1.5rem;
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    button {
+      padding: 0.6rem 1.4rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    #btn-submit {
+      background: #0f3460;
+      color: #fff;
+    }
+    #btn-next {
+      background: #16213e;
+      color: #fff;
+      display: none;
+    }
+
+    /* Results */
+    #results {
+      display: none;
+      background: #fff;
+      border-radius: 12px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    }
+    #results h2 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    #score-display {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #0f3460;
+      margin: 1rem 0;
+    }
+    #score-message { font-size: 1rem; color: #555; margin-bottom: 1.5rem; }
+
+    #results .breakdown {
+      text-align: left;
+      margin-top: 2rem;
+      border-top: 1px solid #eee;
+      padding-top: 1.5rem;
+    }
+    #results .breakdown h3 { font-size: 1rem; margin-bottom: 1rem; color: #444; }
+
+    .result-item {
+      padding: 0.75rem 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .result-item .ri-q { font-weight: 600; color: #222; }
+    .result-item .ri-a { color: #22a06b; }
+    .result-item .ri-wrong { color: #e5484d; }
+    .result-item .ri-correct { color: #22a06b; font-style: italic; }
+
+    #btn-restart {
+      background: #0f3460;
+      color: #fff;
+      padding: 0.75rem 2rem;
+      font-size: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 540px) {
+      .question-card { padding: 1.2rem 1rem; }
+      #score-display { font-size: 2.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>UX Design Quiz</h1>
+  <p>IBM SkillsBuild · Single-answer questions only</p>
+</header>
+
+<div id="quiz-wrapper">
+  <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+  <div id="progress-label"></div>
+
+  <div id="question-area"></div>
+
+  <div id="card-footer" class="card-footer" style="display:none;">
+    <button id="btn-submit">Check answer</button>
+    <button id="btn-next">Next →</button>
+  </div>
+
+  <div id="results">
+    <h2>Quiz complete!</h2>
+    <div id="score-display"></div>
+    <div id="score-message"></div>
+    <button id="btn-restart" onclick="startQuiz()">Try again</button>
+    <div class="breakdown">
+      <h3>Review your answers</h3>
+      <div id="breakdown-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // ── INTRODUCTION TO UX DESIGN ──────────────────────────────────────────────
+  {
+    section: "Introduction to UX Design",
+    q: "Zeead is a UX designer. He just completed a report analyzing users. What's the next step in the UCD process he should perform?",
+    options: [
+      "The design step to start building the app prototype.",
+      "The analyze step to conclude users' wants and needs for the app.",
+      "The evaluate step to test the app with real users.",
+      "The implement step to deploy the app."
+    ],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Fill in the blank: The UCD process is ________ so UX designers can continuously gather and fix elements based on user feedback.",
+    options: ["linear", "iterative", "sequential", "adaptive"],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Which fundamental concept of UX design organizes and structures information so users can easily find what they need?",
+    options: ["Usability", "Accessibility", "Information architecture (IA)", "Visual design"],
+    answer: 2
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Nathan is a UX designer working on a travel booking app with several user challenges. What is Nathan's first step?",
+    options: [
+      "Start prototyping the app immediately.",
+      "Conduct usability testing with existing users.",
+      "Define project requirements, including documenting the user challenges and the goal.",
+      "Research competitor travel apps."
+    ],
+    answer: 2
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Sam is a UX designer on a groceries app. Users find it hard to locate items because they aren't logically categorized. How can IA help?",
+    options: [
+      "IA improves the visual design of the app.",
+      "IA organizes and structures the information in a way that users can easily find what they need.",
+      "IA reduces the loading time of the app.",
+      "IA allows users to customize the app layout."
+    ],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Deena is a UX designer working on a local library app for a diverse community. What can she do to ensure her design aligns with a diverse user group?",
+    options: [
+      "She can focus only on the majority user group's preferences.",
+      "She can design with empathy, creativity, and accessibility in mind.",
+      "She can use the latest design trends regardless of user needs.",
+      "She can limit the app's features to reduce complexity."
+    ],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Raj is a UX designer improving the usability of an instant messaging app. What is the correct UCD process he should follow?",
+    options: [
+      "Design the updated app, implement the changes, analyze the existing version, and evaluate it.",
+      "Implement the changes first, then analyze, design, and evaluate.",
+      "Analyze the existing version of the app to identify usability issues, create the updated design, evaluate it, and then implement the changes.",
+      "Evaluate the existing app, analyze it, design the update, and implement."
+    ],
+    answer: 2
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Which of the following statements is correct about the difference between UI and UX design?",
+    options: [
+      "UI design focuses on the entire user journey from start to finish, while UX design creates visually appealing interfaces.",
+      "UX design creates visually appealing interfaces that provide ease of use, while UI design focuses on the user journey from start to finish.",
+      "UI and UX design are identical.",
+      "UX design is only about color and typography choices."
+    ],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Rukia designed a shopping app. Users report the font is too small and they can't navigate due to color contrast. What type of issue is this?",
+    options: ["Usability issues", "Performance issues", "Accessibility issues", "Navigation issues"],
+    answer: 2
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Matthew's social media app is visually attractive but users find it hard to use. Which fundamental UX concept should he revisit?",
+    options: ["Aesthetics", "Usability", "Information architecture", "Branding"],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "When creating a UX design case study, what details should designers provide in the first step (Define project requirements)?",
+    options: [
+      "Wireframes and prototypes.",
+      "Usability test results.",
+      "Details of the selected project, potential user challenges, and the goal.",
+      "The final design deliverables."
+    ],
+    answer: 2
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Which statement best describes adaptive and responsive design?",
+    options: [
+      "Adaptive design uses a single layout that stretches to fit any screen; responsive design creates separate layouts per device.",
+      "An adaptive design delivers better performance on specific devices, while a responsive design ensures a consistent experience across devices.",
+      "Both adaptive and responsive design are exactly the same thing.",
+      "Responsive design is only for mobile devices."
+    ],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "What can UX designers achieve by having empathy at the core of the design process?",
+    options: [
+      "They can reduce the project budget significantly.",
+      "They can gain insights into user preferences and prioritize user satisfaction.",
+      "They can speed up the development cycle.",
+      "They can avoid user testing entirely."
+    ],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "UCD consists of four common iterative steps. What is the correct order?",
+    options: [
+      "Design, analyze, implement, and evaluate.",
+      "Evaluate, design, analyze, and implement.",
+      "Analyze, design, evaluate, and implement.",
+      "Implement, analyze, design, and evaluate."
+    ],
+    answer: 2
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "In the LittleSeed Plants case study, why are users finding the current navigation complex?",
+    options: [
+      "The website loads too slowly.",
+      "The current navigation isn't intuitive enough, as users are unable to find the right plants easily.",
+      "There are too many products listed on the website.",
+      "The website lacks a search bar."
+    ],
+    answer: 1
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "Rowan is a UX designer improving a social media app. Why is good communication crucial for her role?",
+    options: [
+      "It helps her to write cleaner code.",
+      "It helps her to manage the project timeline.",
+      "It helps her to advocate other user needs to other members of the design and development team.",
+      "It helps her to create better visual designs."
+    ],
+    answer: 2
+  },
+  {
+    section: "Introduction to UX Design",
+    q: "What is the correct order of steps to create a case study for a UX design project?",
+    options: [
+      "Research users and competition, define project requirements, prototype a solution, draft a wireframe, create user stories and solution sketches, conduct usability testing, and identify the next steps.",
+      "Define project requirements, research users and competition, draft a wireframe, create user stories and solution sketches, prototype a solution, conduct usability testing and incorporate results, and identify the next steps.",
+      "Prototype a solution, conduct usability testing, define project requirements, and identify the next steps.",
+      "Create user stories, define requirements, research competition, prototype, and test."
+    ],
+    answer: 1
+  },
+
+  // ── CONDUCTING UX RESEARCH ─────────────────────────────────────────────────
+  {
+    section: "Conducting UX Research",
+    q: "Fill in the blank. The ____________ research method allows UX designers to gather numerical types of data.",
+    options: ["Qualitative", "Attitudinal", "Quantitative", "Behavioral"],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which of the following statements is an example of a good hypothesis that meets the three criteria?",
+    options: [
+      "Users might like a new feature on the payment page.",
+      "Allowing users to edit quantities of purchased items from the payment page will boost the conversion rate.",
+      "The website needs improvement.",
+      "We should add more colors to the interface."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Neil and his design team have collected a lot of user data for a highly technical project. Neil needs to showcase this data to stakeholders from nontechnical backgrounds. Which UX synthesis framework will allow Neil to present this complex data effectively?",
+    options: ["Affinity mapping", "User journey framework", "Data visualization", "HEART framework"],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which of the following statements is correct about a user persona?",
+    options: [
+      "It's a real user who participated in your research study.",
+      "It's a fictional portrayal of a target user for the designed product.",
+      "It's a technical document describing app functionality.",
+      "It's a record of usability test results."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Hans and his team are reviewing a user persona for a videoconferencing tool. Which of the following is key information from the user persona that the team should consider for their design?",
+    options: [
+      "The user prefers a dark-mode interface.",
+      "The user has 10 years of experience in IT.",
+      "The user is required to take the minutes of meeting and share with the team.",
+      "The user lives in a different time zone."
+    ],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "After defining the goal of the analysis, which step should a UX designer take when conducting a competitive analysis for their new website?",
+    options: [
+      "Launch the new website immediately.",
+      "Identify differences between their website and those of the competitors.",
+      "Hire more designers.",
+      "Create a new brand identity."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which of the following statements is correct about competitive analysis?",
+    options: [
+      "It involves studying internal team performance.",
+      "It involves examining products or services of direct competitors in the same industry or market segment.",
+      "It is the same as usability testing.",
+      "It only applies to e-commerce websites."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which analysis framework provides UX designers with a complete view of the user experience and helps identify areas of improvement?",
+    options: ["SWOT framework", "User journey framework", "HEART framework", "Competitive analysis framework"],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which of the following statements is correct about comparative analysis?",
+    options: [
+      "It involves examining products or services of direct competitors in the same industry or market segment.",
+      "It only looks at pricing differences between products.",
+      "It focuses on the internal strengths of a company.",
+      "It is only used in the final stages of a project."
+    ],
+    answer: 0
+  },
+  {
+    section: "Conducting UX Research",
+    q: "In the LittleSeed Plants case study, which research method did the UX designers use?",
+    options: ["Quantitative", "Behavioral", "Attitudinal", "Qualitative"],
+    answer: 3
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Rao's team leader asked her to perform a comparative analysis for the design of their online ticket booking website. What should she do?",
+    options: [
+      "She should analyze only their own website's performance data.",
+      "She should compare the platform with other platforms, such as an online ticket booking platform.",
+      "She should focus on improving the visual design of their website.",
+      "She should conduct user interviews with existing customers."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "What is the purpose of competitive analysis?",
+    options: [
+      "It helps UX designers create better visual designs.",
+      "It helps UX designers identify the strengths, weaknesses, and unique selling points of competing products.",
+      "It helps UX designers reduce development costs.",
+      "It helps UX designers write better code."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which of the following statements is correct about UX research?",
+    options: [
+      "UX research is only conducted at the end of a project.",
+      "UX research focuses only on visual design preferences.",
+      "UX research enables UX designers to better understand users and learn about their behaviors and preferences.",
+      "UX research is the same as market research."
+    ],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "What is the correct order of steps to conduct a competitive and comparative analysis?",
+    options: [
+      "Make a list of competitors, define goals, identify differences, create comparison charts, and document findings.",
+      "Define goals, make a list of competitors, create comparison charts, identify differences, and document findings.",
+      "Identify differences, define goals, make a list of competitors, document findings, and create comparison charts.",
+      "Document findings, define goals, create comparison charts, make a list of competitors, and identify differences."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Chuck is analyzing research data and creating user personas for his company's online food delivery app. Which statement is key information for Chuck that will help with his design?",
+    options: [
+      "The user checks the app only once a week.",
+      "The user prefers cash on delivery.",
+      "The user enjoys fusion foods and experimental cooking.",
+      "The user lives close to several restaurants."
+    ],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which research method helps UX designers collect information regarding users' emotions and opinions about a product or feature?",
+    options: ["Quantitative", "Behavioral", "Attitudinal", "Evaluative"],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Monica's team created five user personas for a merchandise website. How should Monica and her team use these personas during user testing?",
+    options: [
+      "They should discard the personas once testing begins.",
+      "They should update and refine these personas to match their desired test results.",
+      "They should only show personas to stakeholders.",
+      "They should replace personas with real user data."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Freddie's team created four user personas for their new TV guide app. How will these user personas help Freddie and his team design their app?",
+    options: [
+      "They will help the team decide on the technology stack.",
+      "They will help the team reduce the number of features.",
+      "They will help the team stay focused on the needs of these user groups.",
+      "They will help the team set the project deadline."
+    ],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "In the LittleSeed Plants SWOT analysis, which of the following is an opportunity you can conclude for the website?",
+    options: [
+      "The availability of seasonal plants could be improved.",
+      "The addition of a blog section could improve user engagement.",
+      "The website has poor mobile optimization.",
+      "The checkout process is too complex."
+    ],
+    answer: 1
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which of the following statements is an example of a good hypothesis?",
+    options: [
+      "Users may or may not like the new button.",
+      "The website could be better.",
+      "Adding a 'Go to home' button after each section of the web page will enhance user experience and increase traffic within 90 days.",
+      "We should redesign the homepage."
+    ],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Katie's team wants to understand how to group and categorize grocery items so users can find them quickly. Which research technique should Katie use?",
+    options: ["Usability testing", "A/B testing", "Card sorting", "User interviews"],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "Which of the following user persona components is completely fictional and not based on any research data?",
+    options: ["Pain points", "Demographics", "Goals and motivations", "Professional background"],
+    answer: 2
+  },
+  {
+    section: "Conducting UX Research",
+    q: "What is the purpose of comparative analysis?",
+    options: [
+      "It helps UX designers test the usability of a digital product.",
+      "It helps UX designers analyze the accessibility of a digital product compared to similar products.",
+      "It helps UX designers create user personas.",
+      "It helps UX designers write better user stories."
+    ],
+    answer: 1
+  },
+
+  // ── BUILDING A STORY-BASED DESIGN ──────────────────────────────────────────
+  {
+    section: "Building a Story-based Design",
+    q: "What are the three key components of user stories?",
+    options: [
+      "User, task, and goal",
+      "Role, action, and benefit",
+      "Actor, scenario, and outcome",
+      "Persona, need, and result"
+    ],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "What is the correct order of steps that UX designers follow to create user stories?",
+    options: [
+      "Write statements, refer to user personas, and identify user goals.",
+      "Identify user goals and needs, refer to user personas, and write statements.",
+      "Refer to user personas, identify user goals and needs, and write statements in the role-action-benefit format.",
+      "Conduct usability testing, refer to personas, and write statements."
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Consider this user story: \"As a designer with an online store, I want to track my orders and receive notifications for all deliveries and returns to manage my inventory effectively.\" What is the action component?",
+    options: [
+      "a designer with an online store",
+      "manage my inventory effectively",
+      "track my orders and receive notifications for all deliveries and returns",
+      "an online store"
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Fill in the blank. A _______ zooms in and focuses on the specific tasks or activities of a user flow.",
+    options: ["user journey", "task flow", "wireframe", "prototype"],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Which of the following UX design artifacts is a visual representation that shows the specific steps a user takes while interacting with a digital product to achieve a particular goal or complete a task?",
+    options: ["User persona", "User journey", "User flow", "Task flow"],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "How do UX designers utilize user stories to create user flows?",
+    options: [
+      "They use the visual design from the user story to create flows.",
+      "They identify the user's goal from the user story and then consider the steps that the user might take to achieve that goal.",
+      "They convert each word in the user story into a flow step.",
+      "They ask stakeholders to create the flows based on the stories."
+    ],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "What is collaborative sketching?",
+    options: [
+      "A diagram that shows the specific steps a user takes to achieve a goal.",
+      "A brief, informal image that represents a user's needs, preferences, and actions.",
+      "It is a design practice that gathers diverse individuals to collectively participate in solution sketching during the design process.",
+      "A visual representation of the steps and interactions that a user takes while engaging with a digital product."
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Fill in the blank. Sofia struggles to adhere to her schedule for solution sketching tasks. Her coworker suggests practicing _______.",
+    options: ["communicating objectives", "timeboxing", "defining objective", "providing briefs"],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Before conducting the collaborative sketching session, why is it important for UX designers to clearly define the objectives and establish clear goals?",
+    options: [
+      "To ensure UX designers can freely share their ideas.",
+      "To align-all team members with the purpose and direction of the session.",
+      "To ensure UX designers can create unique design solutions.",
+      "To align-all team members for exchanging feedback without any interruptions."
+    ],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "In the LittleSeed Plants case study, which requirement of Gardener Grace does the user story about receiving plant recommendations address?",
+    options: [
+      "Saving favorites for future purchase",
+      "Discovering new plants",
+      "Getting personalized plant recommendations",
+      "Viewing customer reviews"
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "In the LittleSeed Plants case study, what is the correct flow of stages the team defined in the user journey?",
+    options: [
+      "Access the website, browse plants, engage with the community, and check out and confirm orders.",
+      "Engage with the community, browse plants, access the website, and check out and confirm orders.",
+      "Engage with the community, access the website, browse plants, and check out and confirm orders.",
+      "Access the website, engage with the community, browse plants, and check out and confirm orders."
+    ],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "In the LittleSeed Plants case study, what are the steps Gardener Grace takes at the plant selection and wishlist stage?",
+    options: [
+      "She views a plant that catches her eye, clicks the plant's name for more information, adds it to her wishlist for future consideration, and reads its detailed care instructions.",
+      "She views a plant that catches her eye, adds it to her wishlist for future consideration, clicks the plant's name for more information, and reads its detailed care instructions.",
+      "She views a plant that catches her eye, reads its detailed care instructions, adds it to her wishlist, and clicks the plant's name for more information.",
+      "She clicks the plant's name for more information, reads its detailed care instructions, views a plant, and adds it to her wishlist."
+    ],
+    answer: 0
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "In the LittleSeed Plants case study, which feature of the website did the UX design team select to create the user journey?",
+    options: ["Community engagement", "Wishlist", "Discovery of new plants", "Customer review"],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "In the LittleSeed Plants case study, which requirement of Gardener Grace can you conclude the solution sketches are depicting?",
+    options: [
+      "Improving the log in process",
+      "Enhancing the payment procedure",
+      "Adding a plant to wishlist",
+      "Simplifying steps in the checkout process"
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "As a UX designer, Savita is redesigning a task management app for teachers. How can user stories help Savita?",
+    options: [
+      "They can help her understand what the user needs and how they will interact with the product.",
+      "They can help her identify the best UX research method to gather the required data.",
+      "They can help her collaborate better with users.",
+      "They can help her get information on the technical limitations of the app."
+    ],
+    answer: 0
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Bella needs to schedule a medical appointment via an online platform. She books, schedules on her phone, gets a reminder, visits the doctor, and receives her prescription by email. What does this scenario represent?",
+    options: ["A user story", "A task flow", "A user journey", "A user flow"],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "In the LittleSeed Plants case study, what is the correct flow of stages the UX designers defined in the user journey?",
+    options: [
+      "Plant selection and wishlist, community engagement, purchase and checkout, and payment and order confirmation.",
+      "Exploration and discovery, plant selection and wishlist, community engagement, purchase and checkout, and payment and order confirmation.",
+      "Exploration and discovery, community engagement, plant selection and wishlist, purchase and checkout, and payment and order confirmation.",
+      "Exploration and discovery, community engagement, plant selection and wishlist, purchase and checkout, and payment and order confirmation."
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "What is the correct sequence of the different stages to create a user journey?",
+    options: [
+      "Research and consideration, awareness, decision-making, support, and loyalty and advocacy.",
+      "Awareness, research and consideration, decision-making, support, and loyalty and advocacy.",
+      "Awareness, decision-making, research and consideration, support, and loyalty and advocacy.",
+      "Decision-making, awareness, research and consideration, loyalty and advocacy, and support."
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Which of the following statements is correct about the benefits of using online tools to sketch?",
+    options: [
+      "They are easily available, accessible, and budget-friendly.",
+      "They help teams export and share files without compatibility issues.",
+      "They help teams collaborate regardless of their geographical locations.",
+      "They enable face-to-face interaction and immediate feedback."
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Consider this user story: \"As an online shopper, I want to easily add products to my shopping cart so that I can review my selections and proceed to checkout.\" What is the benefit component?",
+    options: [
+      "my shopping cart so that I can review",
+      "review my selections and proceed to checkout",
+      "as an online shopper",
+      "add products to my shopping cart"
+    ],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "What are the three key components that define the format of a user story?",
+    options: [
+      "action, belief, and perspective",
+      "benefit, perspective, and role",
+      "role, action, and benefit",
+      "benefit, belief, and role"
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Which of the following design artifacts zooms in and focuses on the specific tasks or activities of a user flow?",
+    options: ["User journey", "User persona", "User story", "Task flow"],
+    answer: 3
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Fill in the blanks. A user story is a concise, informal description written from the user's _______ that represents the user's needs, _______, and actions.",
+    options: [
+      "requirement, preferences",
+      "perspective, preferences",
+      "aesthetic, tasks",
+      "specification, pains"
+    ],
+    answer: 1
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "After aligning user flows with user journey stages, what is the next important step?",
+    options: [
+      "Incorporate potential errors or edge cases",
+      "Identify key user goals",
+      "Consider user emotions and context",
+      "Visualize the combined approach"
+    ],
+    answer: 2
+  },
+  {
+    section: "Building a Story-based Design",
+    q: "Bruce created rough drafts of possible design solutions after creating user journeys and user flows. How will these solution sketches help him?",
+    options: [
+      "The sketches will help him collaborate with team members.",
+      "The sketches will help him visualize user interactions with a digital product.",
+      "The sketches will help him create multiple user personas.",
+      "The sketches will help him demonstrate his creativity and skills to the team."
+    ],
+    answer: 1
+  }
+];
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let current = 0;
+let score = 0;
+let userAnswers = [];
+let answered = false;
+let shuffled = [];
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function startQuiz() {
+  current = 0;
+  score = 0;
+  answered = false;
+  userAnswers = new Array(questions.length).fill(null);
+  shuffled = shuffle(questions.map((q, i) => i));
+
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('card-footer').style.display = 'none';
+  document.getElementById('question-area').innerHTML = '';
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const qi = shuffled[current];
+  const q = questions[qi];
+  answered = false;
+
+  // Progress
+  const pct = Math.round((current / questions.length) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent =
+    `Question ${current + 1} of ${questions.length}`;
+
+  // Footer
+  const footer = document.getElementById('card-footer');
+  footer.style.display = 'flex';
+  document.getElementById('btn-submit').style.display = 'inline-block';
+  document.getElementById('btn-submit').disabled = true;
+  document.getElementById('btn-next').style.display = 'none';
+
+  // Card HTML
+  const area = document.getElementById('question-area');
+  area.innerHTML = `
+    <div class="question-card active" id="qcard">
+      <span class="section-badge">${q.section}</span>
+      <div class="q-counter">Question ${current + 1} / ${questions.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options" id="options-list">
+        ${q.options.map((opt, i) => `
+          <label class="option" id="opt-${i}" onclick="selectOption(${i})">
+            <input type="radio" name="quiz-opt" value="${i}" />
+            <span>${opt}</span>
+          </label>
+        `).join('')}
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  `;
+}
+
+function selectOption(i) {
+  if (answered) return;
+  document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+  document.getElementById('opt-' + i).classList.add('selected');
+  document.getElementById('btn-submit').disabled = false;
+
+  // Store radio selection
+  document.querySelectorAll('input[name="quiz-opt"]').forEach(r => r.checked = false);
+  document.querySelectorAll('input[name="quiz-opt"]')[i].checked = true;
+}
+
+function submitAnswer() {
+  if (answered) return;
+  const qi = shuffled[current];
+  const q = questions[qi];
+
+  const selected = document.querySelector('input[name="quiz-opt"]:checked');
+  if (!selected) return;
+
+  const chosen = parseInt(selected.value);
+  userAnswers[current] = chosen;
+  answered = true;
+
+  // Lock all options
+  document.querySelectorAll('.option').forEach(el => el.classList.add('locked'));
+
+  // Highlight
+  document.getElementById('opt-' + q.answer).classList.add('correct');
+  if (chosen !== q.answer) {
+    document.getElementById('opt-' + chosen).classList.add('wrong');
+  } else {
+    score++;
+  }
+
+  // Feedback
+  const fb = document.getElementById('feedback');
+  if (chosen === q.answer) {
+    fb.className = 'feedback correct';
+    fb.textContent = '✓ Correct!';
+  } else {
+    fb.className = 'feedback wrong';
+    fb.textContent = `✗ Incorrect. The correct answer is: "${q.options[q.answer]}"`;
+  }
+
+  // Swap buttons
+  document.getElementById('btn-submit').style.display = 'none';
+  const btnNext = document.getElementById('btn-next');
+  btnNext.style.display = 'inline-block';
+  btnNext.textContent = current < questions.length - 1 ? 'Next →' : 'See results';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('question-area').innerHTML = '';
+  document.getElementById('card-footer').style.display = 'none';
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('progress-label').textContent = 'Quiz complete!';
+
+  const pct = Math.round((score / questions.length) * 100);
+  let msg = '';
+  if (pct === 100) msg = 'Perfect score! Outstanding!';
+  else if (pct >= 80) msg = 'Great job! You know your UX!';
+  else if (pct >= 60) msg = 'Good effort! Review the ones you missed.';
+  else msg = 'Keep studying — you\'ve got this!';
+
+  document.getElementById('score-display').textContent = score + ' / ' + questions.length;
+  document.getElementById('score-message').textContent = msg + ' (' + pct + '%)';
+
+  // Breakdown
+  const list = document.getElementById('breakdown-list');
+  list.innerHTML = shuffled.map((qi, idx) => {
+    const q = questions[qi];
+    const chosen = userAnswers[idx];
+    const correct = chosen === q.answer;
+    return `
+      <div class="result-item">
+        <div class="ri-q">Q${idx + 1}. ${q.q}</div>
+        ${correct
+          ? `<div class="ri-a">✓ Your answer: ${q.options[chosen]}</div>`
+          : `<div class="ri-wrong">✗ Your answer: ${chosen !== null ? q.options[chosen] : 'No answer'}</div>
+             <div class="ri-correct">Correct: ${q.options[q.answer]}</div>`
+        }
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('results').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Wire up buttons
+document.getElementById('btn-submit').addEventListener('click', submitAnswer);
+document.getElementById('btn-next').addEventListener('click', nextQuestion);
+
+// Start
+startQuiz();
+</script>
+</body>
+</html>
