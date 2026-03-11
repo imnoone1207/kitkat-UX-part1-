@@ -152,6 +152,11 @@
       color: #fff;
       display: none;
     }
+    #btn-end {
+      background: #c0392b;
+      color: #fff;
+      display: none;
+    }
 
     /* Results */
     #results {
@@ -218,6 +223,7 @@
   <div id="question-area"></div>
 
   <div id="card-footer" class="card-footer" style="display:none;">
+    <button id="btn-end">End session</button>
     <button id="btn-submit">Check answer</button>
     <button id="btn-next">Next →</button>
   </div>
@@ -893,6 +899,7 @@ function startQuiz() {
 
   document.getElementById('results').style.display = 'none';
   document.getElementById('card-footer').style.display = 'none';
+  document.getElementById('btn-end').style.display = 'none';
   document.getElementById('question-area').innerHTML = '';
 
   renderQuestion();
@@ -985,6 +992,11 @@ function submitAnswer() {
   const btnNext = document.getElementById('btn-next');
   btnNext.style.display = 'inline-block';
   btnNext.textContent = current < questions.length - 1 ? 'Next →' : 'See results';
+
+  // Show "End session" once at least 10 questions have been answered
+  if (current >= 9) {
+    document.getElementById('btn-end').style.display = 'inline-block';
+  }
 }
 
 function nextQuestion() {
@@ -1000,21 +1012,23 @@ function showResults() {
   document.getElementById('question-area').innerHTML = '';
   document.getElementById('card-footer').style.display = 'none';
   document.getElementById('progress-bar').style.width = '100%';
-  document.getElementById('progress-label').textContent = 'Quiz complete!';
+  document.getElementById('progress-label').textContent = 'Session ended!';
 
-  const pct = Math.round((score / questions.length) * 100);
+  // Only count questions that were actually answered
+  const answeredCount = userAnswers.filter(a => a !== null).length;
+  const pct = answeredCount > 0 ? Math.round((score / answeredCount) * 100) : 0;
   let msg = '';
   if (pct === 100) msg = 'Perfect score! Outstanding!';
   else if (pct >= 80) msg = 'Great job! You know your UX!';
   else if (pct >= 60) msg = 'Good effort! Review the ones you missed.';
-  else msg = 'Keep studying — you\'ve got this!';
+  else msg = "Keep studying — you've got this!";
 
-  document.getElementById('score-display').textContent = score + ' / ' + questions.length;
+  document.getElementById('score-display').textContent = score + ' / ' + answeredCount;
   document.getElementById('score-message').textContent = msg + ' (' + pct + '%)';
 
-  // Breakdown
+  // Breakdown — only show answered questions
   const list = document.getElementById('breakdown-list');
-  list.innerHTML = shuffled.map((qi, idx) => {
+  list.innerHTML = shuffled.slice(0, answeredCount).map((qi, idx) => {
     const q = questions[qi];
     const chosen = userAnswers[idx];
     const correct = chosen === q.answer;
@@ -1023,8 +1037,8 @@ function showResults() {
         <div class="ri-q">Q${idx + 1}. ${q.q}</div>
         ${correct
           ? `<div class="ri-a">✓ Your answer: ${q.options[chosen]}</div>`
-          : `<div class="ri-wrong">✗ Your answer: ${chosen !== null ? q.options[chosen] : 'No answer'}</div>
-             <div class="ri-correct">Correct: ${q.options[q.answer]}</div>`
+          : `<div class="ri-wrong">✗ Your answer: ${q.options[chosen]}</div>
+             <div class="ri-correct">✓ Correct answer: ${q.options[q.answer]}</div>`
         }
       </div>
     `;
@@ -1037,6 +1051,7 @@ function showResults() {
 // Wire up buttons
 document.getElementById('btn-submit').addEventListener('click', submitAnswer);
 document.getElementById('btn-next').addEventListener('click', nextQuestion);
+document.getElementById('btn-end').addEventListener('click', showResults);
 
 // Start
 startQuiz();
